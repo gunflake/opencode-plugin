@@ -1,32 +1,53 @@
 import type { Plugin } from "@opencode-ai/plugin"
 
 import { discoverAllSkills } from "./loader.js"
-import { mergeSkills, skillsToCommands } from "./merger.js"
+import { discoverAllCommands } from "./command-loader.js"
+import { mergeSkills, skillsToCommands, mergeCommands, commandsToRecord } from "./merger.js"
 
 /**
- * OpenCode Skill Plugin
+ * OpenCode Skill & Command Plugin
  *
- * Discovers SKILL.md files from 4 directories and registers them
- * as slash commands in OpenCode:
+ * Discovers SKILL.md and command .md files from filesystem directories
+ * and registers them as slash commands in OpenCode.
  *
- *   ~/.claude/skills/          (user scope, priority 1)
+ * Skill directories:
+ *   ~/.claude/skills/          (user, priority 1)
  *   ~/.config/opencode/skills/ (opencode global, priority 2)
- *   .claude/skills/            (project scope, priority 3)
+ *   .claude/skills/            (project, priority 3)
  *   .opencode/skills/          (opencode project, priority 4)
  *
- * Higher priority scopes override lower ones when skill names collide.
+ * Command directories:
+ *   ~/.claude/commands/         (user, priority 1)
+ *   ~/.config/opencode/command/ (opencode global, priority 2)
+ *   .claude/commands/           (project, priority 3)
+ *   .opencode/command/          (opencode project, priority 4)
+ *
+ * Higher priority scopes override lower ones when names collide.
+ * Commands are loaded first, then skills overlay — so a skill with
+ * the same name as a command takes precedence.
  */
 const SkillPlugin: Plugin = async (ctx) => {
   return {
     config: async (config) => {
-      const allSkills = await discoverAllSkills(ctx.directory)
-      const merged = mergeSkills(allSkills)
-      const commands = skillsToCommands(merged)
+      const [allSkills, allCommands] = await Promise.all([
+        discoverAllSkills(ctx.directory),
+        discoverAllCommands(ctx.directory),
+      ])
+
+      const mergedSkills = mergeSkills(allSkills)
+      const mergedCommands = mergeCommands(allCommands)
+
+      const skillEntries = skillsToCommands(mergedSkills)
+      const commandEntries = commandsToRecord(mergedCommands)
 
       const existingCommands = (config.command ?? {}) as Record<string, Record<string, unknown>>
+
+      // Merge order: existing → commands → skills
+      // Later entries override earlier ones with the same name.
       config.command = {
         ...existingCommands,
-        ...commands,
+        ...commandEntries,
+        ...skillEntries,
       } as typeof config.command
     },
   }

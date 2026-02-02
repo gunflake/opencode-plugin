@@ -4,7 +4,7 @@ import { join, basename } from "node:path"
 import { parseFrontmatter } from "./utils/frontmatter.js"
 import { getClaudeConfigDir, getOpenCodeConfigDir } from "./utils/config-dir.js"
 import { resolveSymlinkAsync, isMarkdownFile } from "./utils/file-utils.js"
-import type { SkillScope, SkillMetadata, LoadedSkill, CommandDefinition } from "./types.js"
+import type { Scope, SkillMetadata, LoadedSkill, CommandDefinition } from "./types.js"
 
 /**
  * Parse a single SKILL.md file into a LoadedSkill.
@@ -18,7 +18,7 @@ async function loadSkillFromPath(
   skillPath: string,
   resolvedPath: string,
   defaultName: string,
-  scope: SkillScope,
+  scope: Scope,
 ): Promise<LoadedSkill | null> {
   try {
     const content = await fs.readFile(skillPath, "utf-8")
@@ -62,7 +62,7 @@ $ARGUMENTS
  * Claude Code scope skills drop the model field (let OpenCode decide).
  * OpenCode scope skills pass through the model field as-is.
  */
-function sanitizeModel(model: unknown, scope: SkillScope): string | undefined {
+function sanitizeModel(model: unknown, scope: Scope): string | undefined {
   if (scope === "user" || scope === "project") {
     // Claude Code paths — drop model to let OpenCode decide
     return undefined
@@ -83,7 +83,7 @@ function sanitizeModel(model: unknown, scope: SkillScope): string | undefined {
  */
 async function loadSkillsFromDir(
   skillsDir: string,
-  scope: SkillScope,
+  scope: Scope,
 ): Promise<LoadedSkill[]> {
   const entries = await fs.readdir(skillsDir, { withFileTypes: true }).catch(() => [])
   const skills: LoadedSkill[] = []

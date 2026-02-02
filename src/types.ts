@@ -1,11 +1,14 @@
 /**
- * Scope determines the source directory and merge priority of a skill.
- * Higher priority scopes override lower ones when skill names collide.
+ * Scope determines the source directory and merge priority.
+ * Higher priority scopes override lower ones when names collide.
  *
  * Priority order (lowest → highest):
  *   user(1) → opencode-global(2) → project(3) → opencode-project(4)
  */
-export type SkillScope = "user" | "project" | "opencode-global" | "opencode-project"
+export type Scope = "user" | "project" | "opencode-global" | "opencode-project"
+
+/** @deprecated Use Scope instead */
+export type SkillScope = Scope
 
 /**
  * YAML frontmatter metadata extracted from SKILL.md files.
@@ -33,7 +36,7 @@ export interface LoadedSkill {
   /** OpenCode-compatible command definition */
   definition: CommandDefinition
   /** Which directory scope this skill was loaded from */
-  scope: SkillScope
+  scope: Scope
 }
 
 /**
@@ -48,8 +51,37 @@ export interface CommandDefinition {
   subtask?: boolean
 }
 
+// ─── Command types ──────────────────────────────────────────────────────────
+
+/**
+ * YAML frontmatter metadata extracted from command .md files.
+ */
+export interface CommandFrontmatter {
+  description?: string
+  "argument-hint"?: string
+  agent?: string
+  model?: string
+  subtask?: boolean
+}
+
+/**
+ * A command that has been loaded from the filesystem.
+ */
+export interface LoadedCommand {
+  /** Command identifier (may include prefix, e.g. "db:migrate") */
+  name: string
+  /** Absolute path to the .md file */
+  path: string
+  /** OpenCode-compatible command definition */
+  definition: CommandDefinition
+  /** Which directory scope this command was loaded from */
+  scope: Scope
+}
+
+// ─── Priority ───────────────────────────────────────────────────────────────
+
 /** Scope priority for merge resolution. Higher number wins. */
-export const SCOPE_PRIORITY: Record<SkillScope, number> = {
+export const SCOPE_PRIORITY: Record<Scope, number> = {
   user: 1,
   "opencode-global": 2,
   project: 3,
