@@ -69,8 +69,10 @@ async function loadCommandsFromDir(
   const commands: LoadedCommand[] = []
 
   for (const entry of entries) {
-    // Recurse into subdirectories (namespace prefix)
-    if (entry.isDirectory()) {
+    // Recurse into subdirectories and symlinked directories (namespace prefix).
+    // loadCommandsFromDir resolves real paths and tracks visited directories to
+    // prevent symlink cycles.
+    if (entry.isDirectory() || entry.isSymbolicLink()) {
       if (entry.name.startsWith(".")) continue
       const subDir = join(commandsDir, entry.name)
       const subPrefix = prefix ? `${prefix}:${entry.name}` : entry.name
